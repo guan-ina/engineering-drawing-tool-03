@@ -1,0 +1,238 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>M01 V0.11</title><style>
+:root{--ink:#273e54;--muted:#627381;--paper:#f8f7f4;--line:#d5d9dc;--warn:#8c551d}*{box-sizing:border-box}body{margin:0;color:var(--ink);background:#efede8;font:14px/1.55 system-ui,"Microsoft JhengHei",sans-serif}header{padding:20px 26px;background:#fff;border-bottom:1px solid var(--line)}h1{font-size:24px;margin:0 0 4px}h2{font-size:17px;margin:0 0 10px}h3{font-size:15px;margin:0 0 8px}p{margin:6px 0}small{color:var(--muted)}.layout{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:12px;padding:12px;max-width:1800px;margin:auto}.main,.side{min-width:0}.panel,.card,details{background:white;border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:10px}.side{align-self:start;position:sticky;top:8px;max-height:calc(100vh - 16px);overflow:auto}.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.bar label{font-weight:600}button,select,input{font:inherit;color:inherit;border:1px solid #b8c4cc;border-radius:5px;background:white;padding:6px 9px}button{cursor:pointer;background:#273e54;color:#fff}button.secondary{color:var(--ink);background:#fff}button:disabled{opacity:.45;cursor:not-allowed}input{width:85px;text-align:right}input:invalid{border-color:#b35a38}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.card{margin:0;min-width:0}.card svg{width:100%;height:auto;display:block;background:#fff}.card small{display:block;min-height:36px}.notice{background:#fff7e8;border-left:4px solid #b47b3c;padding:10px 12px;color:#72471b}.field{display:grid;grid-template-columns:1fr 85px 28px;gap:5px;align-items:center;padding:5px 0;border-bottom:1px solid #eef0f1}.field b{font-size:12px;display:block;color:#536779}.field.changed{background:#edf5fb}.field span:last-child{color:var(--muted);font-size:12px}summary{cursor:pointer;font-weight:700}table{width:100%;border-collapse:collapse;text-align:left}td,th{border-bottom:1px solid #e1e5e7;padding:5px;vertical-align:top}th{background:#f5f7f8}.derived{font-variant-numeric:tabular-nums}.status{color:var(--warn);font-weight:600}.foot{padding:12px 0;color:var(--muted)}@media(max-width:900px){.layout{grid-template-columns:1fr}.side{position:static;max-height:none;grid-row:1}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:580px){.grid{grid-template-columns:1fr}.layout{padding:6px}}@media print{header,.side,.toolbar,.foot{display:none}.layout{display:block;padding:0}.card{break-inside:avoid}.grid{display:grid;grid-template-columns:1fr 1fr}body{background:white}}
+
+/* V0.8 screen-only embedded workspace retained, based on L01 V13.7. */
+@media screen {
+ body{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+ header{flex:none;padding:9px 14px}h1{font-size:18px;margin:0 0 3px}header p,header small{font-size:11px;margin:3px 0}
+ .layout{flex:1;min-height:0;width:100%;max-width:none;margin:0;padding:8px;gap:8px;grid-template-columns:minmax(0,7fr) minmax(230px,3fr);grid-template-areas:"draw params";align-items:stretch}
+ .main,.side{height:100%;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+ .main{grid-area:draw;padding:0 4px 0 0}.side{grid-area:params;grid-row:auto;position:static;max-height:none;align-self:stretch;margin:0;padding:10px}
+ .toolbar{position:sticky;top:0;z-index:5;padding:7px;box-shadow:0 2px 4px #17345118}
+ .toolbar p{margin:3px 0;font-size:11px}.bar{gap:5px}.bar select,.bar button{font-size:12px;padding:5px;max-width:100%;min-width:0;white-space:normal}
+ .panel,.card,details{padding:8px}.grid{gap:8px}.card svg{max-height:280px;width:100%;height:auto}
+ .field{grid-template-columns:minmax(0,1fr) 65px 22px;gap:4px}.field input{width:100%;min-width:0;padding:5px}.field span{overflow-wrap:anywhere}
+ select{max-width:100%}td,th{overflow-wrap:anywhere}
+}
+@media screen and (max-width:850px){.layout{grid-template-columns:minmax(0,1fr) minmax(210px,32%)}.grid{grid-template-columns:minmax(0,1fr)}}
+@media screen and (max-width:600px){body{height:auto;min-height:100dvh;overflow:visible}.layout{grid-template-columns:minmax(0,1fr);grid-template-areas:"params" "draw";flex:none}.side{height:34vh;height:34dvh;min-height:180px}.main{height:65vh;height:65dvh;min-height:300px}header h1{font-size:16px}}
+</style><body><header><h1>M01｜摩卡壺參數模擬器 V0.11</h1><small>mm・NTS・外觀示意，非製造或承壓驗證</small></header><div class="layout"><main class="main"><section class="panel toolbar"><div class="bar"><select id="choice"></select><button id="jpg">匯出選圖 JPEG</button><button id="reset">參數還原</button></div><p id="exportStatus"></p></section><section class="panel"><div id="derived"></div><p id="warning" class="notice"></p></section><div class="grid" id="draw"></div></main><aside class="side panel"><h2>參數（mm）</h2><p>實測基準：壺嘴20＋主體84＋連接座18＋把手33＝155 mm。角度、曲率與厚度適用部位另標示意；試改不等於實測。</p><div id="inputs"></div></aside></div><script>const svgNS='http://www.w3.org/2000/svg';
+function el(tag,attrs={},parent){const n=document.createElementNS(svgNS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));parent.appendChild(n);return n}function line(s,x1,y1,x2,y2,opts={}){return el('line',{x1,y1,x2,y2,stroke:'#273e54','stroke-width':1.2,...opts},s)}function rect(s,x,y,w,h,opts={}){return el('rect',{x,y,width:w,height:h,fill:'#e8f1fa',stroke:'#1f3d58','stroke-width':1.8,...opts},s)}function txt(s,x,y,t,opts={}){const n=el('text',{x,y,'font-size':13,fill:'#274562',...opts},s);n.textContent=t;return n}function dim(s,x1,y1,x2,y2,t){line(s,x1,y1,x2,y2,{stroke:'#537caa','stroke-width':1});if(Math.abs(y2-y1)<1){line(s,x1,y1-5,x1,y1+5,{stroke:'#537caa'});line(s,x2,y2-5,x2,y2+5,{stroke:'#537caa'});txt(s,(x1+x2)/2,y1-8,t,{'text-anchor':'middle','font-size':12})}else{line(s,x1-5,y1,x1+5,y1,{stroke:'#537caa'});line(s,x2-5,y2,x2+5,y2,{stroke:'#537caa'});txt(s,x1+8,(y1+y2)/2,t,{'font-size':12})}}
+const f=n=>Number.isFinite(n)?Number(n.toFixed(3)):NaN;const fmt=n=>Number.isFinite(n)?String(f(n)):'—';
+// L01 V13.6 的 SVG 建構、線、矩形、文字、尺寸與數值格式函式沿用於上方。
+// M01 獨立資料模型；以下不讀取或覆寫 L01/L02 參數。
+
+const byId=id=>document.getElementById(id);
+const groups=[['整體',[['over','組裝重疊（基準衍生）',16],['knob','旋鈕高',20],['width','壺嘴＋主體實測參考',104],['conn','壺身連接座突出',18],['handle','把手本體突出',33]]],['① 上壺',[['ah','含旋鈕高',104],['aw','對邊',84],['ao','接合外徑',68],['ai','接合內徑',63],['aj','接合高',16],['hh','把手高度（原圖）',73],['ht','把手厚度（約）',15],['hg','自由端距壺身（25°基準）',20],['ha','把手末段內傾（示意角）',25],['sp','壺嘴突出',20],['sw','壺嘴開口寬',20],['sh','壺嘴高（約）',33],['lid','蓋隆起',13],['lt','蓋厚',2],['wall','其餘一般材厚（約；非全壁）',.25],['rad','下緣圓角 R（約）',6],['kd','旋鈕最大徑',20],['kb','旋鈕底徑',12],['kg','凹槽深（約）',2],['kn','凹槽數（約）',8]]],['② 漏斗',[['bh','全長',60],['bf','凸緣外徑',59],['bt','凸緣厚',.5],['bw','筒身外徑',56],['bs','直筒高',22],['bc','含收縮高',29],['bo','管外徑',10],['bi','管內徑',9],['hole','濾孔徑（約）',.5],['gap','孔中心距（約）',3]]],['③ 下壺',[['ch','全高',70],['cw','底部對邊',81],['ct','主體上緣對邊',70],['cj','完整接合高',18],['co','螺紋外徑',62],['ci','開口內徑',57],['neck','收腰外徑（約）',60],['eng','有效鎖合高',8],['waist','收腰高',10],['floor','底厚',3],['tg','螺紋間隔（基準待核）',2],['tt','螺紋牙厚（約）',2],['tn','螺紋圈數（約）',3]]]];
+const defaults=Object.fromEntries(groups.flatMap(g=>g[1].map(([k,n,x])=>[k,x]))),inputs={};let v={...defaults};
+const views=[['overall','整體正視'],['top','整體俯視'],['explode','爆炸示意'],['af','① 上壺正視'],['at','① 上壺俯視'],['bf','② 漏斗正視'],['bt','② 漏斗俯視'],['cf','③ 下壺正視'],['ct','③ 下壺俯視'],['joint','接合局部示意'],['lidsection','① 上蓋剖面示意'],['lowersection','③ 下壺剖面示意'],['aside','① 把手方向側視（示意）'],['spoutface','整體壺嘴方向側視（示意）']];
+for(const [id,name] of views){let c=document.createElement('article');c.className='card';el('svg',{id,viewBox:'0 0 440 320',xmlns:svgNS},c);byId('draw').append(c);let o=document.createElement('option');o.value=id;o.textContent=name;byId('choice').append(o)}
+for(const [name,fields] of groups){let d=document.createElement('details');d.open=true;let s=document.createElement('summary');s.textContent=name;d.append(s);for(const [k,n,x] of fields){let l=document.createElement('label');l.className='field';l.innerHTML='<span>'+n+'</span>';let i=document.createElement('input');i.type='number';i.step='.01';i.value=x;i.id='p-'+k;inputs[k]=i;l.append(i,document.createTextNode(['kn','tn'].includes(k)?'個':k==='ha'?'°':'mm'));d.append(l);i.oninput=update}byId('inputs').append(d)}
+const H=()=>v.ah+v.ch-v.over;
+const W0=()=>v.aw+v.sp, W=()=>W0()+v.conn+v.handle, cavity=()=>v.ch-v.floor;
+function base(id){let s=byId(id);s.replaceChildren();rect(s,0,0,440,320,{fill:'white',stroke:'none'});txt(s,12,23,views.find(a=>a[0]===id)[1],{'font-weight':'bold'});txt(s,12,309,'M01 V0.11 · mm · NTS · 曲面示意',{'font-size':10});return s}
+function path(s,d,fill='#d3e1ec'){el('path',{d,fill,stroke:'#273e54','stroke-width':1.3},s)}
+function oct(s,x,y,w){let r=w/2/Math.cos(Math.PI/8);el('polygon',{points:Array.from({length:8},(_,i)=>[x+r*Math.cos(Math.PI/8+i*Math.PI/4),y+r*Math.sin(Math.PI/8+i*Math.PI/4)].join(',')).join(' '),fill:'#d3e1ec',stroke:'#273e54'},s)}
+function circle(s,x,y,d,fill='white'){el('circle',{cx:x,cy:y,r:d/2,fill,stroke:'#273e54','stroke-width':.7},s)}
+// M01 V0.11: one connected upper shell. The regular octagonal body keeps
+// its nominal taper. The pouring-side vertical face is a local feature,
+// not a second solid. Curve and fold positions are illustrative.
+function upperGeometry(p){
+ const w=p.aw/2,b=p.ao/2,rim=p.ah-p.knob-p.lid,j=p.aj,lid=rim+p.lid;
+ const a=z=>b+(w-b)*Math.max(0,Math.min(1,(z-j)/(rim-j)));
+ const rootZ=rim-p.sh, faceQ=w*Math.tan(Math.PI/8);
+ // 2026-12-16 annotated front drawing: pouring-side crease is vertical
+ // down to the left rounded shoulder. Radius is the latest approximate
+ // user measurement; location is still schematic.
+ const rounding=p.rad;
+ const rootX=-b-rounding;
+ // Width must be on the nominal left facet; wide edited openings may
+ // extend onto adjacent facets (schematic). Default fits the one facet.
+ const half=Math.min(p.sw/2,faceQ);
+ return {w,b,rim,j,lid,a,rootZ,rootX,tip:-w-p.sp,half,faceQ,rounding};
+}
+// Tangency from top point to a circular fillet centred at (b,j+r).
+function rightTangent(w,b,rim,j,r){
+ const dx=w-b,dy=rim-j-r,d2=dx*dx+dy*dy;
+ const a=r*r/d2,c=r*Math.sqrt(Math.max(0,d2-r*r))/d2;
+ return [b+a*dx+c*dy,j+r+a*dy-c*dx];
+}
+function upper(s,x,y,k){
+ const g=upperGeometry(v),{w,b,rim,j,lid,rootZ,rootX,tip,rounding:r}=g;
+ const P=(u,z)=>`${x+u*k} ${y-z*k}`, V=(u,z)=>[x+u*k,y-z*k];
+ const h=v.sh,reach=v.sp,mount=w+v.conn,outer=mount+v.handle,low=rim-v.hh,t=v.ht;
+ const [rx,rz]=rightTangent(w,b,rim,j,r);
+ rect(s,x-b*k,y-j*k,2*b*k,j*k);
+ // Pouring-side vertical fold, continuous gently rounded spout underside
+ // (from the actual upper-body photo; unmeasured curve control points).
+ path(s,`M${P(-b,j)} A${r*k} ${r*k} 0 0 1 ${P(rootX,j+r)}
+ L${P(rootX,rootZ)}
+ C${P(rootX-reach*.30,rootZ+h*.36)} ${P(tip+reach*.36,rim-h*.27)} ${P(tip+reach*.13,rim-h*.09)}
+ Q${P(tip,rim-h*.035)} ${P(tip,rim)}
+ L${P(w,rim)} L${P(rx,rz)} A${r*k} ${r*k} 0 0 1 ${P(b,j)} Z`);
+ path(s,`M${P(-w,rim)} L${P(0,lid)} L${P(w,rim)} Z`);
+ const q=Math.tan(Math.PI/8);
+ for(const sign of [-1,1]){
+  line(s,...V(sign*w*q,rim),...V(sign*b*q,j));
+  line(s,...V(0,lid),...V(sign*w*q,rim));
+ }
+ line(s,...V(rootX,rim),...V(rootX,rootZ),{'stroke-width':1.05});
+ // Integral body projection is 18 mm, separate from the 33 mm grip reach.
+ path(s,`M${P(w-1,rim)} Q${P(w+v.conn*.48,rim+1)} ${P(mount,rim)}
+ L${P(mount,rim-t*.65)} Q${P(w+v.conn*.53,rim-t*.85)} ${P(w-1,rim-t*.80)} Z`,'#aab9c4');
+ // Nominal free-tip clearance at the 25-degree baseline.
+ // The lower tip is anchored to the coupling reference, not the widest rim.
+ const bottom=low, tilt=9*Math.tan(v.ha*Math.PI/180),
+ baseline=9*Math.tan(25*Math.PI/180), e=g.a(bottom+2)+v.hg+baseline-tilt;
+ path(s,`M${P(mount,rim)} C${P(mount+v.handle*.65,rim+1)} ${P(outer,rim-5)} ${P(outer,rim-23)}
+ C${P(outer,rim-38)} ${P(e+tilt+t*.85,bottom+13)} ${P(e+t*.45,bottom)}
+ Q${P(e+t*.12,bottom-1)} ${P(e,bottom+2)} L${P(e+tilt,bottom+11)}
+ Q${P(e+tilt+t*.2,bottom+12)} ${P(e+tilt+t*.3,bottom+16)}
+ C${P(e+tilt+t*.1,bottom+24)} ${P(outer-t*.9,rim-29)} ${P(outer-t*.85,rim-21)}
+ Q${P(outer-t*.85,rim-10)} ${P(mount,rim-t*.65)} Z`,'#657580');
+ knobFront(s,x,y,k);
+}
+function upperPlan(s,x,y,k){
+ const g=upperGeometry(v),{w,faceQ:q,half,tip,rootX}=g;
+ const P=(u,t)=>`${x+u*k} ${y+t*k}`,V=(u,t)=>[x+u*k,y+t*k];
+ // Left facet's outline is replaced locally by the integral pouring lip.
+ // The original eight nominal corners are retained.
+ const near=tip+v.sp*.25, shoulder=half*.7;
+ path(s,`M${P(w,q)} L${P(q,w)} L${P(-q,w)} L${P(-w,q)}
+ L${P(near,shoulder)} Q${P(tip,half*.5)} ${P(tip,0)}
+ Q${P(tip,-half*.5)} ${P(near,-shoulder)} L${P(-w,-q)}
+ L${P(-q,-w)} L${P(q,-w)} L${P(w,-q)} Z`);
+ // Lid facet edges and the opening share the rim; no second spout outline.
+ for(const [u,t] of [[w,q],[q,w],[-q,w],[-w,q],[-w,-q],[-q,-w],[q,-w],[w,-q]])line(s,x,y,...V(u,t),{'stroke-width':.9});
+ // Opening inner shape is schematic (wall thickness not measured).
+ // The two visible folds flow into the octagonal shell.
+ path(s,`M${P(rootX+v.sp*.10,0)} L${P(near,-shoulder*.72)} Q${P(tip+v.sp*.10,-shoulder*.20)} ${P(tip+v.sp*.10,0)} Q${P(tip+v.sp*.10,shoulder*.20)} ${P(near,shoulder*.72)} Z`,'white');
+}
+function upperFace(s,x,y,k){
+ const {w,b,rim,j,lid,half,rootZ,rounding:r}=upperGeometry(v);
+ const P=(u,z)=>`${x+u*k} ${y-z*k}`,V=(u,z)=>[x+u*k,y-z*k],q=Math.tan(Math.PI/8);
+ rect(s,x-b*k,y-j*k,2*b*k,j*k);
+ const [rx,rz]=rightTangent(w,b,rim,j,r);
+ path(s,`M${P(-b,j)} A${r*k} ${r*k} 0 0 1 ${P(-rx,rz)} L${P(-w,rim)} L${P(w,rim)} L${P(rx,rz)} A${r*k} ${r*k} 0 0 1 ${P(b,j)} Z`);
+ path(s,`M${P(-w,rim)} L${P(0,lid)} L${P(w,rim)} Z`);
+ for(const sign of [-1,1]){
+  line(s,...V(sign*w*q,rim),...V(sign*b*q,j));
+  line(s,...V(0,lid),...V(sign*w*q,rim));
+ }
+ // Shared face creases meet at the root, inside the continuous solid.
+ // The center ridge is vertical in this viewing direction.
+ path(s,`M${P(-half,rim-1)} Q${P(-half*.52,rootZ+v.sh*.20)} ${P(-half*.10,rootZ+1)}
+ Q${P(0,rootZ-1)} ${P(half*.10,rootZ+1)}
+ Q${P(half*.52,rootZ+v.sh*.20)} ${P(half,rim-1)} L${P(0,rim-2.5)} Z`,'#c4d5e3');
+ line(s,...V(0,rim-2.5),...V(0,rootZ+.4),{'stroke-width':1});
+ knobFront(s,x,y,k);
+}
+function knobFront(s,x,y,k){let top=y-v.ah*k,bot=top+v.knob*k;path(s,`M${x-v.kd*k/2} ${top} Q${x} ${top-1} ${x+v.kd*k/2} ${top} L${x+v.kb*k/2} ${bot} H${x-v.kb*k/2} Z`,'#657580');for(let i=-1;i<=1;i++){let u=i*v.kd*k*.23;path(s,`M${x+u} ${top+v.knob*k*.15} Q${x+u-v.kg*k*.35} ${top+v.knob*k*.5} ${x+u*.6} ${bot-v.knob*k*.12} Q${x+u+v.kg*k*.35} ${top+v.knob*k*.5} ${x+u} ${top+v.knob*k*.15} Z`,'#aab9c4')}}
+function lower(s,x,y,k){let h=v.ch,j=v.cj,w=v.cw/2,t=v.ct/2,r=v.co/2,n=v.neck/2;const P=(u,z)=>`${x+u*k} ${y-z*k}`;path(s,`M${P(-w,0)} L${P(-t,h-j)} C${P(-t,h-j+v.waist*.25)} ${P(-n,h-j+v.waist*.65)} ${P(-r,h-j+v.waist)} L${P(-r,h)} L${P(r,h)} L${P(r,h-j+v.waist)} C${P(n,h-j+v.waist*.65)} ${P(t,h-j+v.waist*.25)} ${P(t,h-j)} L${P(w,0)} Z`);for(let z of [-1,1])line(s,x+z*w*.42*k,y,x+z*t*.42*k,y-(h-j)*k);}
+function funnel(s,x,y,k){let a=v.bh,b=v.bc,c=v.bs;const P=(u,z)=>`${x+u*k} ${y-z*k}`;path(s,`M${P(-v.bo/2,0)} L${P(-v.bo/2,a-b)} L${P(-v.bw/2,a-c)} L${P(-v.bw/2,a)} L${P(v.bw/2,a)} L${P(v.bw/2,a-c)} L${P(v.bo/2,a-b)} L${P(v.bo/2,0)} Z`);rect(s,x-v.bf*k/2,y-a*k,v.bf*k,v.bt*k);}
+function labels(s,arr){arr.forEach((t,i)=>txt(s,245,52+i*25,t,{'font-size':12}))}
+function handlePlan(s,x,y,k){
+ const w=v.aw/2,m=w+v.conn,o=m+v.handle,t=v.ht;
+ const P=(u,z)=>`${x+u*k} ${y+z*k}`;
+ path(s,`M${P(w,-t*.7)} L${P(m,-t*.7)} L${P(m,t*.7)} L${P(w,t*.7)} Z`,'#aab9c4');
+ path(s,`M${P(m,-t*.7)} Q${P(m+v.handle*.25,-t*.5)} ${P(m+v.handle*.45,-t*.5)}
+ Q${P(o,-t*.5)} ${P(o,0)} Q${P(o,t*.5)} ${P(m+v.handle*.45,t*.5)}
+ Q${P(m+v.handle*.25,t*.5)} ${P(m,t*.7)} Z`,'#657580');
+}
+function lidSection(s){
+ const k=170/v.aw,x=125,y=205,w=v.aw/2,t=v.lt;
+ const drop=t*Math.sqrt(1+(v.lid/w)**2);
+ const P=(u,z)=>`${x+u*k} ${y-z*k}`;
+ path(s,`M${P(-w,0)} L${P(0,v.lid)} L${P(w,0)} L${P(w,-drop)} L${P(0,v.lid-drop)} L${P(-w,-drop)} Z`);
+ line(s,x,y-v.lid*k-14,x,y+25,{'stroke-dasharray':'4 3',stroke:'#718596'});
+ dim(s,24,y-v.lid*k,24,y,fmt(v.lid));
+ labels(s,['拱起高 '+fmt(v.lid),'蓋厚 '+fmt(t),'其他材厚約 '+fmt(v.wall),'弧度及接合未精測','剖面僅示意']);
+}
+function lowerSection(s){
+ const x=125,y=270,k=Math.min(205/v.ch,170/v.cw);
+ const h=v.ch,j=v.cj,z=h-j,w=v.cw/2,t=v.ct/2,r=v.co/2,n=v.neck/2,q=v.floor,wt=v.wall;
+ const at=w+(t-w)*q/z;
+ const P=(u,d)=>`${x+u*k} ${y-d*k}`;
+ path(s,`M${P(-w,0)} L${P(-t,z)} C${P(-t,z+v.waist*.25)} ${P(-n,z+v.waist*.65)} ${P(-r,z+v.waist)}
+ L${P(-r,h)} L${P(r,h)} L${P(r,z+v.waist)}
+ C${P(n,z+v.waist*.65)} ${P(t,z+v.waist*.25)} ${P(t,z)} L${P(w,0)} Z`);
+ // Cavity depth and floor are confirmed; wall thickness application and
+ // internal shoulder transition not measured, so interior is schematic.
+ const inner=v.ci/2,wall=wt*Math.sqrt(1+((w-t)/z)**2);
+ path(s,`M${P(-at+wall,q)} L${P(-t+wall,z)} Q${P(-n+wt,z+v.waist*.65)} ${P(-inner,z+v.waist)}
+ L${P(-inner,h)} L${P(inner,h)} L${P(inner,z+v.waist)}
+ Q${P(n-wt,z+v.waist*.65)} ${P(t-wall,z)} L${P(at-wall,q)} Z`,'white');
+ line(s,x,y-h*k-8,x,y+4,{'stroke-dasharray':'4 3',stroke:'#718596'});
+ labels(s,['全高 '+fmt(h),'空腔深 '+fmt(cavity()),'底厚 '+fmt(q),'開口 Ø'+fmt(v.ci),'一般材厚約 '+fmt(wt),'殼壁採示意；內肩待核','外型相似；剖面示意']);
+}
+function jointSketch(s){
+ // Enlarged sectional convention, not a solved mating thread profile.
+ // The 3 ridges are symbolic and separate from the dimensional scales.
+ rect(s,45,55,34,180);rect(s,171,55,34,180);
+ rect(s,88,70,28,160,{fill:'#d8c5a3'});rect(s,134,70,28,160,{fill:'#d8c5a3'});
+ const count=Math.min(v.tn,20), band=108/count;
+ for(let i=0;i<count;i++){
+  const yy=88+i*band, thick=Math.min(band*.7,band*v.tt/(v.tt+v.tg));
+  path(s,`M88 ${yy} L80 ${yy+thick*.18} L80 ${yy+thick*.82} L88 ${yy+thick} Z`,'#d8c5a3');
+  path(s,`M162 ${yy} L170 ${yy+thick*.18} L170 ${yy+thick*.82} L162 ${yy+thick} Z`,'#d8c5a3');
+ }
+ line(s,125,42,125,250,{'stroke-dasharray':'5 3',stroke:'#718596'});
+ labels(s,['① 內徑 Ø'+v.ai,'③ 外徑 Ø'+v.co,'有效鎖合 '+v.eng,'重疊 '+v.over,'約 '+v.tn+' 圈；牙厚 '+v.tt,'間隔 '+v.tg+'（定義待核）','原述雙鋸齒；牙型待核','非精確牙型或裝配剖面']);
+}
+function render(){
+ let s,k,x=111,y=270;
+ s=base('overall');k=Math.min(220/H(),190/W());lower(s,x,y,k);upper(s,x,y-(v.ch-v.over)*k,k);
+ labels(s,['總高 '+fmt(H()),'不含旋鈕 '+fmt(H()-v.knob),'壺嘴＋主體 '+fmt(W0()),'連接座 '+fmt(v.conn)+'｜把手 '+fmt(v.handle),'投影總寬 '+fmt(W()),'末端距基準 '+fmt(v.hg),'有效鎖合 '+v.eng,'末段內傾 '+v.ha+'°']);
+ s=base('explode');k=Math.min(200/(v.ah+v.bh+v.ch),180/W());lower(s,x,y,k);funnel(s,x,y-v.ch*k-14,k);upper(s,x,y-(v.ch+v.bh)*k-28,k);labels(s,['① 上壺','② 漏斗','③ 下壺','間距僅排版']);
+ for(let [id,fn,h,w,ls] of [
+ ['af',upper,v.ah,W(),['高 '+v.ah,'對邊 '+v.aw,'接合 Ø'+v.ao+'/'+v.ai,'圓角約 R'+v.rad,'連接座 '+v.conn+'｜把手 '+v.handle,'把手厚約 '+v.ht,'末段內傾 '+v.ha+'°','末端距基準 '+v.hg]],
+ ['bf',funnel,v.bh,v.bf,['全長 '+v.bh,'凸緣 Ø'+v.bf,'凸緣厚 '+v.bt,'筒身 Ø'+v.bw,'管 Ø'+v.bo+'/'+v.bi]],
+ ['cf',lower,v.ch,v.cw,['全高 '+v.ch,'底對邊 '+v.cw,'上對邊 '+v.ct,'收腰約 Ø'+v.neck,'接合高 '+v.cj,'底厚 '+v.floor+'；收腰 '+v.waist,'空腔深 '+fmt(cavity())]]]){
+  s=base(id);fn(s,id==='af'?x:125,y,Math.min(220/h,190/w));labels(s,ls);
+ }
+ for(let id of ['top','at','ct','bt']){
+  s=base(id);let w=id==='ct'?v.cw:id==='bt'?v.bf:v.aw,xx=(id==='at'||id==='top')?x:125;
+  k=(id==='top'||id==='at')?190/W():170/w;
+  if(id==='bt'){
+   circle(s,xx,150,v.bf*k,'#d3e1ec');circle(s,xx,150,v.bw*k,'#f7f9fa');
+   // Concentric circles per latest reference. Count is illustrative.
+   circle(s,xx,150,v.hole*k,'#273e54');
+   for(let ring=1;ring*v.gap+v.hole/2<=v.bw/2;ring++){
+    const r=ring*v.gap,count=Math.max(1,Math.round(2*Math.PI*r/v.gap));
+    const phase=(ring%2)*Math.PI/count;
+    for(let i=0;i<count;i++){const a=i*2*Math.PI/count+phase;circle(s,xx+Math.cos(a)*r*k,150+Math.sin(a)*r*k,v.hole*k,'#273e54')}
+   }
+   labels(s,['凸緣 Ø'+v.bf,'濾孔約 Ø'+v.hole,'間距約 '+v.gap,'同心圓分布','孔數為示意']);
+  }else if(id==='ct'){
+   oct(s,xx,150,w*k);circle(s,xx,150,v.co*k);circle(s,xx,150,v.ci*k);labels(s,['底對邊 '+w,'開口 Ø'+v.ci]);
+  }else{
+   upperPlan(s,xx,150,k);circle(s,xx,150,v.kd*k,'#657580');
+   for(let i=0;i<v.kn;i++){let a=i*2*Math.PI/v.kn;line(s,xx+Math.cos(a)*(v.kd/2-v.kg)*k,150+Math.sin(a)*(v.kd/2-v.kg)*k,xx+Math.cos(a)*v.kd*k/2,150+Math.sin(a)*v.kd*k/2);}
+   handlePlan(s,xx,150,k);
+   // Four non-overlapping span annotations use the same scale as the top view.
+   const X=u=>xx+u*k, left=-v.aw/2-v.sp, a=-v.aw/2, b=v.aw/2, m=b+v.conn,o=m+v.handle;
+   for(const [lo,hi,val] of [[left,a,v.sp],[a,b,v.aw],[b,m,v.conn],[m,o,v.handle]])dim(s,X(lo),248,X(hi),248,fmt(val));
+   dim(s,X(left),281,X(o),281,fmt(W()));
+   labels(s,['對邊 '+w,'單邊 '+fmt(w*Math.tan(Math.PI/8)),'壺嘴突出 '+v.sp,'開口寬 '+v.sw,'連接座 '+v.conn,'把手本體 '+v.handle,'總寬 '+fmt(W())]);
+  }
+ }
+ s=base('aside');k=Math.min(220/v.ah,150/v.aw);let rim=v.ah-v.knob-v.lid;x=125;
+ const r=v.rad,w=v.aw/2,b=v.ao/2,j=v.aj,[rx,rz]=rightTangent(w,b,rim,j,r);
+ const P=(u,z)=>`${x+u*k} ${y-z*k}`;
+ rect(s,x-b*k,y-j*k,2*b*k,j*k);
+ path(s,`M${P(-b,j)} A${r*k} ${r*k} 0 0 1 ${P(-rx,rz)} L${P(-w,rim)} L${P(0,rim+v.lid)} L${P(w,rim)} L${P(rx,rz)} A${r*k} ${r*k} 0 0 1 ${P(b,j)} Z`);
+ knobFront(s,x,y,k);rect(s,x-v.ht*k/2,y-rim*k,v.ht*k,v.hh*k,{rx:v.ht*k*.45,fill:'#657580'});labels(s,['把手高 '+v.hh,'厚約 '+v.ht,'側視輪廓示意']);
+ s=base('spoutface');k=Math.min(220/H(),150/Math.max(v.aw,v.cw));lower(s,x,y,k);upperFace(s,x,y-(v.ch-v.over)*k,k);
+ labels(s,['總高 '+fmt(H()),'上壺對邊 '+v.aw,'壺嘴寬 '+v.sw,'壺嘴高約 '+v.sh,'兩側保留斜面','中央為一體連續直面','下緣約 R'+v.rad]);
+ jointSketch(base('joint'));lidSection(base('lidsection'));lowerSection(base('lowersection'));
+ byId('derived').textContent=`總高 ${fmt(H())} mm；不含旋鈕 ${fmt(H()-v.knob)}；壺嘴＋主體 ${fmt(W0())}；含連接座、不含握把 ${fmt(W0()+v.conn)}；把手側總突出 ${fmt(v.conn+v.handle)}；投影總寬 ${fmt(W())}；下壺空腔深 ${fmt(cavity())}；漏斗收縮 ${fmt(v.bc-v.bs)}；管段 ${fmt(v.bh-v.bc)}（條件式）`;
+ const span=v.tn*v.tt+(v.tn-1)*v.tg;
+ byId('warning').textContent='基準實測：104／155 mm（含連接座不含握把122）。壺嘴及把手曲面、同心濾孔數量、內部轉折與螺紋牙型均示意。0.25 mm為一般材厚，不代表各處壁厚；NTS，非製造或承壓驗證。'
+ +(Math.abs(v.width-W0())>.001?' 實測參考與當前壺嘴＋主體差 '+fmt(v.width-W0())+' mm。':'')
+ +(span>v.eng?' 若間隔為淨間距，牙厚＋間隔估算占 '+fmt(span)+' mm，大於有效鎖合 '+fmt(v.eng)+' mm；螺紋尺寸定義待核。':'')
+ +(v.sw>v.aw*Math.tan(Math.PI/8)?' 開口跨面形狀待核。':'');
+}
+function update(){let p=Object.fromEntries(Object.entries(inputs).map(([k,i])=>[k,i.value===''?NaN:Number(i.value)]));let bad=Object.values(p).some(x=>!Number.isFinite(x)||x<=0||x>1000)||p.ha>=65||p.rad>=(p.aw-p.ao)/2||p.rad>=p.ah-p.knob-p.lid-p.sh-p.aj||p.lt>=p.lid||p.wall>=p.ci/2||p.wall>=p.ct/2||p.ah<=p.knob+p.aj+p.lid+p.sh||p.kb>=p.kd||p.kg>=p.kd/2||p.kn>32||!Number.isInteger(p.kn)||p.tn>20||!Number.isInteger(p.tn)||p.waist>=p.cj||p.floor>=p.ch-p.cj||p.sw>=p.aw||p.sp>p.aw||p.ao>=p.aw||p.ai>=p.ao||p.co>=p.ai||p.ci>=p.co||p.bw>=p.ci||p.bf<=p.ci||p.bf<p.bw||p.bt>=p.bs||p.bs>=p.bc||p.bc>=p.bh||p.bi>=p.bo||p.bo>=p.bw||p.hole>=p.gap||p.gap<p.bw/80||p.cj>=p.ch||p.neck>=p.co||p.ct<p.co||p.cw<p.ct||p.over>Math.min(p.aj,p.cj)||p.eng>p.over||p.ht>=p.handle||p.hg+p.ht*.65>=p.conn+p.handle+(p.aw-p.ao)/2||p.hh>=p.ah-p.knob+5;byId('jpg').disabled=bad;if(bad){byId('warning').textContent='尺寸矛盾或無效輸入，保留最後有效圖面。';return}v=p;render()}
+byId('reset').onclick=()=>{for(let k in inputs)inputs[k].value=defaults[k];update()};
+byId('jpg').addEventListener('click',()=>{const svg=byId(byId('choice').value),xml=new XMLSerializer().serializeToString(svg),url=URL.createObjectURL(new Blob([xml],{type:'image/svg+xml;charset=utf-8'})),img=new Image();img.onload=()=>{try{const can=document.createElement('canvas');can.width=1760;can.height=1280;const ctx=can.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,can.width,can.height);ctx.drawImage(img,0,0,can.width,can.height);can.toBlob(b=>{if(!b){byId('exportStatus').textContent='JPEG 產生失敗';return}const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='M01_v0_11_'+svg.id+'.jpg';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);byId('exportStatus').textContent='已產生 '+a.download+'，請重開核對圖名及標註。'},'image/jpeg',.96)}finally{URL.revokeObjectURL(url)}};img.onerror=()=>{URL.revokeObjectURL(url);byId('exportStatus').textContent='輸出失敗，請重試。'};img.src=url});
+update();</script></body></html>
